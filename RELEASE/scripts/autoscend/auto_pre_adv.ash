@@ -1134,7 +1134,12 @@ boolean auto_pre_adventure()
 		default:
 			break;
 	}
-	acquireMP(mpNeeded, 0);
+	// mpNeeded is a reserve for the fight (about 5 Saucestorms), not an exact cost: 90% of it, capped at max MP, is
+	// adequate. Topping up the last few MP spent a free rest on 24/26 and 30/32 MP (grimwiz, 2026-12-02).
+	if(my_mp() < 0.9 * min(mpNeeded, my_maxmp()))
+	{
+		acquireMP(mpNeeded, 0);
+	}
                        
   //acquireMP won't do anything if the maxMP isn't big enough,
   //so we'll use this to ensure we have MP in low max scenarios
