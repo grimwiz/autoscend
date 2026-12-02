@@ -374,8 +374,10 @@ void billiardsDrinkForPool(int expectPool)
 // The pool drinks are worth an adventure more a drunkenness point under The Ode to Booze, so they wait for it (user,
 // 2026-12-02: "the pool room can be delayed with little harm. buffing mp to reach 50 for doing the 10 drinks seems
 // plausible as well"). grimwiz's run 112 drank all 10 at level 5 with 30 max MP, under Ode's cost of 50, and lost 10
-// adventures. True when Ode is on us, or got now (gear for max MP to reach its cost, then restore and cast), or when
-// we don't know the skill (nothing to wait for).
+// adventures. Tried when the Billiards task comes up (user: "if it can be done when the billiard task comes up, and if
+// we need to delay then bump the gate"). True when Ode is on us, or got now (gear for max MP to reach its cost, then
+// restore and cast), or when we don't know the skill (nothing to wait for). False leaves _auto_billiardsWaitsForOde at
+// this turn, for a caller's gate (autokol raises the Billiards Room's).
 boolean billiardsOdeReady()
 {
 	skill ode = $skill[The Ode to Booze];
@@ -384,15 +386,13 @@ boolean billiardsOdeReady()
 		return true;
 	}
 	int cost = mp_cost(ode);
-	// gear for max MP once a level while waiting, not every task loop; the next pre-adventure maximizer puts the
-	// run's gear back
-	if(my_maxmp() < cost && get_property("_auto_billiardsOdeLevel").to_int() != my_level())
+	if(my_maxmp() < cost)
 	{
-		set_property("_auto_billiardsOdeLevel", my_level());
-		maximize("mp", false);
+		maximize("mp", false);		// the next pre-adventure maximizer puts the run's gear back
 	}
 	if(my_maxmp() < cost)
 	{
+		set_property("_auto_billiardsWaitsForOde", my_turncount());
 		return false;
 	}
 	acquireMP(cost, 0);
