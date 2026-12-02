@@ -31,6 +31,12 @@ boolean auto_buySkills()  // This handles skill acquisition for general paths
 		{
 			visit_url("guild.php?action=buyskill&skillid=4", true);
 		}
+		// the boss attack: stage 5 fights the war bosses, Groar and the others with attackMajor, which without this is a
+		// plain weapon attack (5000 Meat at level 10; 1000 kept back)
+		if((my_level() >= 10) && (my_meat() >= 6000) && (!have_skill($skill[Lunging Thrust-Smack])))
+		{
+			visit_url("guild.php?action=buyskill&skillid=5", true);
+		}
 		if((my_level() >= 1) && (my_meat() >= 1500) && (!have_skill($skill[Fortitude Of The Muskox])))
 		{
 			visit_url("guild.php?action=buyskill&skillid=8", true);
