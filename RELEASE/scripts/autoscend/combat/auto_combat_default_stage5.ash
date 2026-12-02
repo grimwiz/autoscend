@@ -893,8 +893,6 @@ string auto_combatDefaultStage5(int round, monster enemy, string text)
 		}
 		if($monsters[Aquagoblin, Lord Soggyraven, Groar, The Big Wisniewski, The Man, Scarlet Sorceress, Sapphire Sorceress] contains enemy && (my_mp() >= costMajor))
 		{
-			// no major skill (a Seal Clubber without Lunging Thrust-Smack): the minor one still beats a plain attack
-			if(attackMajor == "attack with weapon" && attackMinor != attackMajor && my_mp() >= costMinor) return attackMinor;
 			return attackMajor;
 		}
 		if((my_class() == $class[Turtle Tamer]) && canUse($skill[Spirit Snap]))
@@ -1043,8 +1041,6 @@ string auto_combatDefaultStage5(int round, monster enemy, string text)
 
 	if($monsters[Aquagoblin, Lord Soggyraven, Groar, The Big Wisniewski, The Man, Scarlet Sorceress, Sapphire Sorceress] contains enemy && (my_mp() >= costMajor))
 	{
-		// no major skill (a Seal Clubber without Lunging Thrust-Smack): the minor one still beats a plain attack
-		if(attackMajor == "attack with weapon" && attackMinor != attackMajor && my_mp() >= costMinor) return attackMinor;
 		return attackMajor;
 	}
 
