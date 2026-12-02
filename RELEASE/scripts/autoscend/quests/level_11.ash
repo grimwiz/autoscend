@@ -371,6 +371,38 @@ void billiardsDrinkForPool(int expectPool)
 	}
 }
 
+// The pool drinks are worth an adventure more a drunkenness point under The Ode to Booze, so they wait for it (user,
+// 2026-12-02: "the pool room can be delayed with little harm. buffing mp to reach 50 for doing the 10 drinks seems
+// plausible as well"). grimwiz's run 112 drank all 10 at level 5 with 30 max MP, under Ode's cost of 50, and lost 10
+// adventures. True when Ode is on us, or got now (gear for max MP to reach its cost, then restore and cast), or when
+// we don't know the skill (nothing to wait for).
+boolean billiardsOdeReady()
+{
+	skill ode = $skill[The Ode to Booze];
+	if(!auto_have_skill(ode) || have_effect($effect[Ode to Booze]) > 0)
+	{
+		return true;
+	}
+	int cost = mp_cost(ode);
+	// gear for max MP once a level while waiting, not every task loop; the next pre-adventure maximizer puts the
+	// run's gear back
+	if(my_maxmp() < cost && get_property("_auto_billiardsOdeLevel").to_int() != my_level())
+	{
+		set_property("_auto_billiardsOdeLevel", my_level());
+		maximize("mp", false);
+	}
+	if(my_maxmp() < cost)
+	{
+		return false;
+	}
+	acquireMP(cost, 0);
+	if(my_mp() >= cost)
+	{
+		use_skill(1, ode);
+	}
+	return have_effect($effect[Ode to Booze]) > 0;
+}
+
 boolean LX_unlockHauntedLibrary()
 {
 	//Adventure in the haunted billiards room to get the key to the haunted library
@@ -385,6 +417,11 @@ boolean LX_unlockHauntedLibrary()
 	
 	//equipment handling
 	int expectPool = speculative_pool_skill();
+	if(expectPool < 18 && my_inebriety() < 10 && !billiardsOdeReady() && !isAboutToPowerlevel())
+	{
+		auto_log_info("Leaving the Billiards Room until The Ode to Booze can be cast for its pool drinks (" + my_maxmp() + " max MP).", "blue");
+		return false;
+	}
 	if(expectPool < 18)
 	{
 		billiardsDrinkForPool(expectPool);
