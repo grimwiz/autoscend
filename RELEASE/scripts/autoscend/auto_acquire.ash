@@ -203,12 +203,8 @@ boolean pullXWhenHaveYCasual(item it, int howMany, int whenHave)
 	{
 		if(auto_mall_price(it) > my_meat())
 		{
-			// Can't afford it (a first life has mall access but almost no Meat). Make it from what we have, or go
-			// without: returning false lets the caller farm it in its zone or do something else.
-			if(auto_craftInsteadOfPull(it, howMany - item_amount(it)))
-			{
-				return item_amount(it) >= howMany;
-			}
+			// Can't afford it (a first life has mall access but almost no Meat): go without, so the caller farms it in
+			// its zone or does something else (autokol's getter makes it from parts first where it plans to).
 			auto_log_info("Can't afford " + it + " at " + auto_mall_price(it) + " Meat with " + my_meat() + " on hand, so going without.", "blue");
 			return false;
 		}
@@ -267,75 +263,6 @@ int auto_pullPriceCap(item it)
 	}
 	int turnValue = auto_turnValue().to_int();
 	return min(limit, to_int(turnsSaved[it] * turnValue));
-}
-
-// Make an item from ingredients in inventory or Hagnk's instead of pulling or buying it, when that costs less: making
-// uses up the ingredients (at their mall prices) and a pull for each one pulled, the other way the item (its mall
-// price) and a pull (auto_pullValue, 1,000 Meat) (user, 2026-12-10: "the cost is the parts plus a value for the cost
-// of the pulls"). A wet stew (5,950) is made from bird rib + lion oil (3,835, 2 pulls); a cottage (3,740) isn't made
-// from cottage cheese + anticheese (3,500, 2 pulls), which run 114 did when only the item's price counted. One already
-// in Hagnk's was made from such ingredients to be pulled (autokol stocks them after the King), so it counts at their
-// worth and the fewer pulls win. Ingredients already in inventory need no pulls, so those are always used. Plain
-// recipes only (meat paste, cooking with an oven, mixing with a cocktail kit), one level deep, and ingredients are
-// never bought.
-boolean auto_craftInsteadOfPull(item it, int howMany)
-{
-	string how = craft_type(it);
-	boolean haveOven = get_property("auto_haveoven").to_boolean() || (auto_get_campground() contains $item[Dramatic&trade; range]);
-	if(!(how == "Meatpasting" || (how == "Cooking" && haveOven) || (how == "Mixing" && get_property("hasCocktailKit").to_boolean())))
-	{
-		return false;
-	}
-	int[item] ingredients = get_ingredients(it);
-	if(count(ingredients) == 0)
-	{
-		return false;
-	}
-	int[item] toPull;
-	int pulls = 0;
-	foreach ing, amt in ingredients
-	{
-		int need = amt * howMany - item_amount(ing);
-		if(need <= 0)
-		{
-			continue;
-		}
-		if(storage_amount(ing) < need || !canPull(ing))
-		{
-			return false;
-		}
-		toPull[ing] = need;
-		pulls += need;
-	}
-	if(pulls_remaining() >= 0 && pulls > pulls_remaining())	// -1 means unlimited
-	{
-		return false;
-	}
-	int price = auto_mall_price(it);
-	int pullValue = get_property("auto_pullValue") == "" ? 1000 : get_property("auto_pullValue").to_int();
-	int partsValue = 0;
-	foreach ing, amt in ingredients
-	{
-		partsValue += amt * howMany * max(0, auto_mall_price(ing));
-	}
-	int itemValue = storage_amount(it) >= howMany ? partsValue : max(0, price) * howMany;
-	if(pulls > 0 && partsValue + pulls * pullValue >= itemValue + howMany * pullValue)
-	{
-		return false;
-	}
-	auto_log_info("Making " + howMany + " " + it + " (" + how + ", " + pulls + " pull(s) of ingredients) rather than pulling or buying it at " + price + " Meat.", "blue");
-	foreach ing, need in toPull
-	{
-		if(!take_storage(need, ing))
-		{
-			return false;
-		}
-		for(int i = 0; i < need; ++i)
-		{
-			handleTracker(ing, "auto_pulls");
-		}
-	}
-	return create(howMany, it);
 }
 
 // Get a wet stew's worth by pulling rather than buying. Bird rib + lion oil cook into wet stew for free
@@ -583,10 +510,6 @@ boolean pullXWhenHaveY(item it, int howMany, int whenHave)
 	}
 	if((item_amount(it) + equipped_amount(it)) == whenHave)
 	{
-		if(auto_craftInsteadOfPull(it, howMany))
-		{
-			return true;
-		}
 		int lastStorage = storage_amount(it);
 		while(storage_amount(it) < howMany)
 		{
