@@ -1128,7 +1128,11 @@ float simValue(modifier mod)
 void equipMaximizedGear()
 {
 	finalizeMaximize();
+	// timed, added up per turn for autokol's turn report (_auto_maximizeMs, _auto_maximizeRuns; it clears them each turn)
+	int started = now_to_int();
 	maximize(get_property("auto_maximize_current"), 2500, 0, false);
+	set_property("_auto_maximizeMs", get_property("_auto_maximizeMs").to_int() + (now_to_int() - started));
+	set_property("_auto_maximizeRuns", get_property("_auto_maximizeRuns").to_int() + 1);
 	// below code is to help diagnose, debug and workaround the intermittent issue where the maximizer fails to equip anything in hand slots
 	// if this is confirmed as fixed by mafia devs, remove the below code.
 	if (equipped_item($slot[weapon]) == $item[none] && my_path() != $path[Way of the Surprising Fist]) {
