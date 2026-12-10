@@ -1609,10 +1609,6 @@ float auto_scorePointMeat();
 float auto_turnValue();
 float auto_pullValueMeat();
 float auto_scorePointMeat(float fights);
-string[string] auto_shopZoneGroups();
-float auto_shopFights(location place);
-void auto_recordShoppingList(string statement, string where, location place);
-void auto_zoneShoppingList(location place);
 boolean LX_craftAcquireItems();
 
 ########################################################################################################
