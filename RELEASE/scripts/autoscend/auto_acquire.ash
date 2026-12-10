@@ -265,34 +265,6 @@ int auto_pullPriceCap(item it)
 	return min(limit, to_int(turnsSaved[it] * turnValue));
 }
 
-// Get a wet stew's worth by pulling rather than buying. Bird rib + lion oil cook into wet stew for free
-// (makeWetStuntNutStew does it), so ingredients in Hagnk's cost 2 pulls instead of a 4,000-6,000 Meat stew,
-// and one ingredient held halves the Whitey's Grove farm for the other. Buys a stew only when neither is stored.
-boolean auto_pullWetStew()
-{
-	if(item_amount($item[wet stew]) > 0 || (item_amount($item[bird rib]) > 0 && item_amount($item[lion oil]) > 0))
-	{
-		return false;
-	}
-	if(storage_amount($item[wet stew]) > 0)
-	{
-		return pullXWhenHaveY($item[wet stew], 1, 0);
-	}
-	boolean pulled = false;
-	foreach it in $items[bird rib, lion oil]
-	{
-		if(item_amount(it) == 0 && storage_amount(it) > 0)		// in storage, so this pulls and never buys
-		{
-			pulled = pullXWhenHaveY(it, 1, 0) || pulled;
-		}
-	}
-	if(pulled || item_amount($item[bird rib]) > 0 || item_amount($item[lion oil]) > 0)
-	{
-		return pulled;	// farm whatever is still missing rather than buying a whole stew
-	}
-	return pullXWhenHaveY($item[wet stew], 1, 0);
-}
-
 // Farming the pieces of a crafted quest item (the Bitchin' Meatcar, the wet stunt nut stew): before each farming turn,
 // price buying or pulling everything that is still missing, and stop farming once that fits the budget. The budget is a
 // share of the Meat on hand, so it grows as the farm earns while the missing pieces shrink as it drops them, and at
@@ -1217,12 +1189,6 @@ int handlePulls(int day)
 						pullXWhenHaveY($item[Dieting Pill], 1, 0);
 					}
 				}
-			}
-			
-			// get a wet stew, or its ingredients
-			if (!pulledToday($item[wet stew]))
-			{
-				auto_pullWetStew();
 			}
 		}
 

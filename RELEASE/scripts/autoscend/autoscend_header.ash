@@ -1583,7 +1583,6 @@ boolean pulledToday(item it);
 int auto_mall_price(item it);
 boolean pullXWhenHaveYCasual(item it, int howMany, int whenHave);
 boolean pullXWhenHaveY(item it, int howMany, int whenHave);
-boolean auto_pullWetStew();
 int auto_craftBudget();
 boolean auto_pieceMakeable(item it);
 boolean auto_finishWithinBudget(item it);

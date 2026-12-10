@@ -562,10 +562,6 @@ void bedtime_pulls()
 	{
 		pullXWhenHaveY($item[Antique Machete], 1, 0);
 	}
-	if(item_amount($item[Wet Stunt Nut Stew]) == 0 && !possessEquipment($item[Mega Gem]) && !isActuallyEd())
-	{
-		auto_pullWetStew();
-	}
 	if(!black_market_available() && !in_lol())
 	{
 		pullXWhenHaveY($item[blackberry galoshes], 1, 0);
