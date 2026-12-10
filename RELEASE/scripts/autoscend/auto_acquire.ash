@@ -269,11 +269,15 @@ int auto_pullPriceCap(item it)
 	return min(limit, to_int(turnsSaved[it] * turnValue));
 }
 
-// Make an item from ingredients in inventory or Hagnk's instead of pulling or buying it, when its mall price is more
-// than auto_pullValue (1,000) Meat per pull the ingredients need. A stored item counts at its price too: pulling a
-// 6,000 Meat wet stew uses up 6,000 Meat of stock, where bird rib + lion oil cost 2 pulls. Ingredients already in
-// inventory need no pulls, so those are always used. Plain recipes only (meat paste, cooking with an oven, mixing
-// with a cocktail kit), one level deep, and ingredients are never bought.
+// Make an item from ingredients in inventory or Hagnk's instead of pulling or buying it, when that costs less: making
+// uses up the ingredients (at their mall prices) and a pull for each one pulled, the other way the item (its mall
+// price) and a pull (auto_pullValue, 1,000 Meat) (user, 2026-12-10: "the cost is the parts plus a value for the cost
+// of the pulls"). A wet stew (5,950) is made from bird rib + lion oil (3,835, 2 pulls); a cottage (3,740) isn't made
+// from cottage cheese + anticheese (3,500, 2 pulls), which run 114 did when only the item's price counted. One already
+// in Hagnk's was made from such ingredients to be pulled (autokol stocks them after the King), so it counts at their
+// worth and the fewer pulls win. Ingredients already in inventory need no pulls, so those are always used. Plain
+// recipes only (meat paste, cooking with an oven, mixing with a cocktail kit), one level deep, and ingredients are
+// never bought.
 boolean auto_craftInsteadOfPull(item it, int howMany)
 {
 	string how = craft_type(it);
@@ -309,7 +313,13 @@ boolean auto_craftInsteadOfPull(item it, int howMany)
 	}
 	int price = auto_mall_price(it);
 	int pullValue = get_property("auto_pullValue") == "" ? 1000 : get_property("auto_pullValue").to_int();
-	if(pulls > 0 && price <= pulls * pullValue)
+	int partsValue = 0;
+	foreach ing, amt in ingredients
+	{
+		partsValue += amt * howMany * max(0, auto_mall_price(ing));
+	}
+	int itemValue = storage_amount(it) >= howMany ? partsValue : max(0, price) * howMany;
+	if(pulls > 0 && partsValue + pulls * pullValue >= itemValue + howMany * pullValue)
 	{
 		return false;
 	}
