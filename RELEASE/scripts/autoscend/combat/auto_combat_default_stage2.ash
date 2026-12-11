@@ -166,7 +166,7 @@ string auto_combatDefaultStage2(int round, monster enemy, string text)
 		flyer = $item[Jam Band Flyers];
 	}
 	boolean flyerFirst = canUse(flyer) && get_property("flyeredML").to_int() < 10000 && !get_property("auto_ignoreFlyer").to_boolean() && canSurvive(3.0) && my_location() != $location[The Battlefield (Frat Uniform)] && my_location() != $location[The Battlefield (Hippy Uniform)];
-	if(wantToClubEmBackInTime(my_location(), enemy) && !flyerFirst)
+	if(auto_wantToClubEmBackInTime(my_location(), enemy) && !flyerFirst)
 	{
 		if(canUse($skill[Club 'Em Back in Time]))
 		{

@@ -1905,8 +1905,7 @@ boolean L12_themtharHills()
 		}
 	}
 
-	auto_getCitizenZone("meat"); //because it can take a turn, get this before getting any other buffs
-	provideMeat(1800, $location[The Themthar Hills], true, false); // Do as much as possible to get meat drops
+	provideMeat(1800, true, false); // Do as much as possible to get meat drops
 
 	{
 		equipWarOutfit();

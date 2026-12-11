@@ -600,7 +600,6 @@ boolean LX_unlockManorSecondFloor() {
 		}
 	}
 
-	auto_getCitizenZone($location[The Haunted Library], false); //since want to adventure in the Haunted Library anyway
 	return autoAdv($location[The Haunted Library]);
 }
 
@@ -1932,7 +1931,7 @@ boolean L11_hiddenCity()
 		// from Doc Galaktik on each of 77 Hidden City turns, and was never beaten up
 		if(my_hp() < 0.75 * my_maxhp() && !acquireHP())
 		{
-			auto_log_warning("Delaying hidden city because we are unable to restore HP");
+			auto_log_info("Delaying hidden city because we are unable to restore HP");
 			return false;		//could not heal HP. we should go do something else first
 		}
 	}
@@ -2999,11 +2998,15 @@ boolean L11_shenCopperhead()
 			auto_changeSnapperPhylum($phylum[dude]);
 		}
 
-		// monster level increases zone damage
-		addToMaximize("-10ml");
-		if(auto_beatenUpIn($location[The Copperhead Club]))	// a paid buff stays on unless we've lost a fight here
+		// each fight here starts with 8-10 + ML damage from the hail of bullets, unless the gong is loose.
+		// 1 HP per ML per fight, so weigh ML lightly rather than trade away other gear for it
+		if (get_property("copperheadClubHazard") != "gong")
 		{
-			uneffect($effect[Ur-Kel\'s Aria of Annoyance]);
+			addToMaximize("-1ml");
+			if(auto_beatenUpIn($location[The Copperhead Club]))	// a paid buff stays on unless we've lost a fight here
+			{
+				uneffect($effect[Ur-Kel\'s Aria of Annoyance]);
+			}
 		}
 		if (autoAdv($location[The Copperhead Club]))
 		{
@@ -3337,7 +3340,7 @@ boolean L11_palindome()
 
 		if(!possessEquipment($item[Mega Gem]))
 		{
-			auto_log_warning("No mega gem for us. Well, no raisin to go further here....", "red");
+			auto_log_info("No mega gem for us. Well, no raisin to go further here...", "red");
 			return false;
 		}
 		autoEquip($slot[acc2], $item[Mega Gem]);
@@ -3362,7 +3365,7 @@ boolean L11_palindome()
 	}
 	else
 	{
-		if(pulls_remaining() == 0)
+		if(!in_hardcore() && pulls_remaining() == 0) // pulls aren't a thing in Hardcore. Maybe only care about pulls in lifestyles which have them?
 		{
 			// used our pulls today before getting to palindrome. Delay until next day or run out of other stuff to do
 			if(!isAboutToPowerlevel())
@@ -3569,7 +3572,7 @@ boolean L11_unlockEd()
 
 	if (internalQuestStatus("questL03Rat") < 2)
 	{
-		auto_log_warning("Uh oh, didn\'t do the tavern and we are at the pyramid....", "red");
+		auto_log_info("Uh oh, didn\'t do the tavern and we are at the pyramid...", "red");
 
 		// Forcing Tavern.
 		set_property("auto_forceTavern", true);

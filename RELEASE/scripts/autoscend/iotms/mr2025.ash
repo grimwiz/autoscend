@@ -278,6 +278,11 @@ boolean auto_canNorthernExplosionFE()
 	{
 		return false;
 	}
+	if (get_property("_auto_maximize_equip_off-hand") != "" && get_property("_auto_maximize_equip_off-hand") != $item[April Shower Thoughts shield].to_string())
+	{
+		// something else is already intended to be equipped to the off-hand and we have no third hand.
+		return false;
+	}
 	return true;
 }
 
@@ -307,6 +312,7 @@ boolean[monster] peridotManuallyDesiredMonsters()
 	desired_monsters[$monster[549]] = true; // batwinged gremlin (tool)
 	desired_monsters[$monster[551]] = true; // vegetable gremlin (tool)
 	desired_monsters[$monster[553]] = true; // spider gremlin (tool)
+	desired_monsters[$monster[blur]] = true;
 
 	return desired_monsters;
 }
@@ -1101,9 +1107,12 @@ boolean auto_wantToBCZ(skill sk)
 		switch{
 			case level < 10 && casts >= 3:
 				return false;
-			case level < 11 && casts >= 5:
+			case level < 13 && casts >= 5:
 				return false;
 			case in_amw() && casts >= 5:
+				return false;
+			case st == my_primestat() && my_level() < 13 && isAboutToPowerlevel():
+				//Don't want to lower our prime stat while trying to powerlevel.
 				return false;
 			case st == my_primestat():
 				//Don't want to use so many substats we go down too many levels or we have cast more than we really need to/should
@@ -1123,34 +1132,25 @@ boolean auto_wantToBCZ(skill sk)
 	{
 		//Muscle Casts
 		case $skill[BCZ: Blood Geyser]:
-			return (statChange($stat[muscle], bloodGeyserCasts) && (bloodGeyserCasts < 6));
+			return statChange($stat[muscle], bloodGeyserCasts);
 		case $skill[BCZ: Blood Bath]:
-			return (statChange($stat[muscle], bloodBathCasts) && (bloodBathCasts < 6));
-		case $skill[BCZ: Create Blood Thinner]: //should never be cast, but if we want to support in the future, we can
-			if (!canChew($item[blood thinner])) {
-				return false;
-			}
-			return (statChange($stat[muscle], bloodThinnerCasts) && (bloodThinnerCasts == 0));
+			return statChange($stat[muscle], bloodBathCasts);
+		case $skill[BCZ: Create Blood Thinner]:
+			return statChange($stat[muscle], bloodThinnerCasts);
 		//Mysticality Casts
 		case $skill[BCZ: Dial it up to 11]:
-			return (statChange($stat[mysticality], dialItUpCasts) && (dialItUpCasts < 3));
+			return statChange($stat[mysticality], dialItUpCasts);
 		case $skill[BCZ: Refracted Gaze]:
-			return (statChange($stat[mysticality], refractedGazeCasts) && (refractedGazeCasts < 6));
+			return statChange($stat[mysticality], refractedGazeCasts);
 		case $skill[BCZ: Prepare Spinal Tapas]:
-			if (!canEat($item[spinal tapas])) {
-				return false;
-			}
-			return (statChange($stat[mysticality], spinalTapasCasts) && (spinalTapasCasts < 3));
+			return statChange($stat[mysticality], spinalTapasCasts);
 		//Moxie Casts
 		case $skill[BCZ: Sweat Bullets]:
-			return (statChange($stat[moxie], sweatBulletsCasts) && (sweatBulletsCasts < 6));
+			return statChange($stat[moxie], sweatBulletsCasts);
 		case $skill[BCZ: Sweat Equity]:
-			return (statChange($stat[moxie], sweatEquityCasts) && (sweatEquityCasts < 2));
+			return statChange($stat[moxie], sweatEquityCasts);
 		case $skill[BCZ: Craft a Pheromone Cocktail]:
-			if (!canDrink($item[pheromone cocktail])) {
-				return false;
-			}
-			return (statChange($stat[moxie], pheromoneCocktailCasts) && (pheromoneCocktailCasts < 6));
+			return statChange($stat[moxie], pheromoneCocktailCasts);
 		default:
 			return false;
 	}
@@ -1186,27 +1186,6 @@ boolean auto_bczRefractedGaze()
 		return true;
 	}
 	return false;
-}
-
-void auto_getBCZItems()
-{
-	if(!auto_haveBCZ())
-	{
-		return;
-	}
-	
-	if(auto_wantToBCZ($skill[BCZ: Craft a Pheromone Cocktail]))
-	{
-		handleTracker($item[Blood Cubic Zirconia], $item[Pheromone Cocktail],"auto_iotm_claim");
-		use_skill(1, $skill[BCZ: Craft a Pheromone Cocktail]);
-	}
-	if(auto_wantToBCZ($skill[BCZ: Prepare Spinal Tapas]))
-	{
-		handleTracker($item[Blood Cubic Zirconia], $item[Spinal Tapas],"auto_iotm_claim");
-		use_skill(1, $skill[BCZ: Prepare Spinal Tapas]);
-	}
-
-	return;
 }
 
 boolean auto_haveShrunkenHead()
