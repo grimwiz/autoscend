@@ -1996,6 +1996,8 @@ boolean L11_hiddenCity()
 			}
 		}
 		
+		boolean canBuyCursedPunch = (my_meat() >= cursesNeeded*500*npcStoreDiscountMulti() && !is_werewolf()); //can't buy cursed punch as a werewolf
+
 		if(!elevatorAction && $location[The Hidden Apartment Building].turns_spent <= 4 && auto_canForceNextNoncombat())
 		{
 			//should we try to force the noncombat?
@@ -2021,8 +2023,6 @@ boolean L11_hiddenCity()
 				//can drink and inebriety allows it
 				if(canDrinkCursedPunch)
 				{
-					boolean canBuyCursedPunch = (my_meat() >= cursesNeeded*500*npcStoreDiscountMulti() && !is_werewolf()); //can't buy cursed punch as a werewolf
-					
 					if(canBuyCursedPunch)
 					{
 						L11_hiddenTavernUnlock(true);
@@ -2071,8 +2071,8 @@ boolean L11_hiddenCity()
 		{
 			if(have_effect($effect[Thrice-Cursed]) == 0)
 			{
-				//can drink and inebriety allows it
-				if(canDrinkCursedPunch)
+				//can drink, inebriety allows it and we can afford it. otherwise get the curses from the zone: pygmy shamans and the elevator
+				if(canDrinkCursedPunch && canBuyCursedPunch)
 				{
 					L11_hiddenTavernUnlock(true);
 					if(my_ascensions() == get_property("hiddenTavernUnlock").to_int() && !is_werewolf())
