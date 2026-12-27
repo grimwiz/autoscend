@@ -575,7 +575,16 @@ float provideInitiative(int amt, location loc, boolean doEquips, boolean specula
 	{
 		foreach eff in effects
 		{
-			if(buffMaintain(eff, 0, 1, 1, speculative))
+			// a tower contest (asked for at Noob Cave) starts at #11 with nothing and at #2 with amt: 9 fights for it all
+			float gain = max(0.0, min(numeric_modifier(eff, "Initiative"), amt - result()));
+			if(loc == $location[Noob Cave])
+				auto_needOnce = 9.0 * gain / amt;
+			else
+				auto_needPerTurn = gain * auto_provideWeight("initiative", loc, result()) * auto_scorePointMeat(1.0) / auto_turnValue();
+			boolean got = buffMaintain(eff, 0, 1, 1, speculative);
+			auto_needPerTurn = 0;
+			auto_needOnce = 0;
+			if(got)
 				handleEffect(eff);
 			if(pass())
 				return true;
@@ -883,7 +892,11 @@ int [element] provideResistances(int [element] amt, location loc, boolean doEqui
 			{
 				continue;
 			}
-			if(buffMaintain(eff, 0, 1, 1, speculative))
+			auto_needPerTurn = 1;	// the quest is short of a resistance this gives
+			boolean got = buffMaintain(eff, 0, 1, 1, speculative);
+			auto_needPerTurn = 0;
+			auto_needOnce = 0;
+			if(got)
 			{
 				handleEffect(eff);
 			}
@@ -1160,7 +1173,16 @@ float [stat] provideStats(int [stat] amt, location loc, boolean doEquips, boolea
 			{
 				continue;
 			}
-			if(buffMaintain(eff, 0, 1, 1, speculative))
+			// a tower contest, as in provideInitiative
+			foreach st, goal in amt
+			{
+				float gain = numeric_modifier(eff, st) + numeric_modifier(eff, st + " Percent") * my_basestat(st) / 100.0;
+				auto_needOnce += 9.0 * max(0.0, min(gain, goal - result(st))) / goal;
+			}
+			boolean got = buffMaintain(eff, 0, 1, 1, speculative);
+			auto_needPerTurn = 0;
+			auto_needOnce = 0;
+			if(got)
 			{
 				handleEffect(eff);
 			}

@@ -19,6 +19,15 @@ int auto_combatMpNeeded()
 // true while the post-adventure script tops up routine buffs
 boolean auto_routineBuffing = false;
 
+// What the potion being tried is worth to the quest asking for it, in turns saved: each turn it lasts, and once in all.
+// Set by a provider (provideInitiative, provideResistances, provideStats) around its buffMaintain, 0 otherwise.
+float auto_needPerTurn = 0;
+float auto_needOnce = 0;
+
+// true while a potion is asked for by name (buffMaintain without speculative, outside the post-adventure routine): it is
+// bought whatever auto_potionWorth says.
+boolean auto_potionByName = false;
+
 // Buffs that move the run along, which routine buffing may still spend reserve MP on.
 boolean[effect] auto_progressBuffs = $effects[Ode to Booze, The Sonata of Sneakiness, Smooth Movements, Musk of the Moose,
 	Carlweather's Cantata of Confrontation];
@@ -118,62 +127,49 @@ boolean buffMaintain(skill source, effect buff, item mustEquip, int mp_min, int 
 	return true;
 }
 
-// The most Meat one potion is worth: the share of a turn its effect saves x auto_turnValue() x the turns it lasts. -1 when
-// the effect does nothing we can price this way, and it's bought as before (resistances and Meat drop can decide whether
-// a quest step is possible at all). On 2026-12-25, with Hagnk's Meat to spend after turn 1000, 60 potions
-// cost autogrim 127,663 Meat in 42 turns, one of them 18,660 for +25% items over 20 turns.
-//  - Item Drop: the drops go up by its share of what we have now, so the turns go down by about that.
-//  - Combat Rate: each point is a hundredth of the turns.
-//  - Experience for a stat that isn't our main one is worth nothing. For our main stat it isn't priced here.
+// The most Meat a potion is worth: what it does a turn times the turns it lasts. A potion this finds
+// no use for is worth 0 and isn't bought; only one asked for by name (auto_potionByName) is bought regardless.
+// - Turns saved, at auto_turnValue(): Item Drop, Combat Rate, Meat Drop at the nuns, and what the quest asking for it
+//   needs (auto_needPerTurn, auto_needOnce). Never more turns than it lasts.
+// - HP regeneration at half of what recovering the HP costs.
+// - Everything else, other resistance and damage included, at the default gear statement's weights
+//   (defaultMaximizeStatement), auto_scorePointMeat a point.
 float auto_potionWorth(item source, effect buff)
 {
-	float duration = numeric_modifier(source, "Effect Duration");
-	if(duration <= 0 || numeric_modifier(buff, "Experience") > 0)
+	float saved = auto_needPerTurn + max(0.0, numeric_modifier(buff, "Item Drop")) / (100.0 + max(0.0, numeric_modifier("Item Drop")));
+	float combat = numeric_modifier(buff, "Combat Rate");
+	saved += max(combat, -combat) / 100.0;
+	if(my_location() == $location[The Themthar Hills])
 	{
-		return -1;
+		saved += max(0.0, numeric_modifier(buff, "Meat Drop")) / (100.0 + max(0.0, numeric_modifier("Meat Drop")));
 	}
+	float points = 0;
 	foreach ele in $elements[hot, cold, stench, sleaze, spooky]
 	{
-		if(numeric_modifier(buff, ele + " Resistance") > 0)
-		{
-			return -1;
-		}
+		points += 0.5 * numeric_modifier(buff, ele + " Resistance")
+			+ 0.25 * (numeric_modifier(buff, ele + " Damage") + numeric_modifier(buff, ele + " Spell Damage"));
 	}
-	float saved = 0;
-	boolean priced = false;
-	foreach st in $stats[Muscle, Mysticality, Moxie]
+
+	stat main = my_primestat();
+	points += numeric_modifier(buff, "Meat Drop") + 0.5 * numeric_modifier(buff, "Initiative")
+		+ 0.1 * numeric_modifier(buff, "Damage Absorption") + numeric_modifier(buff, "Damage Reduction")
+		+ 0.4 * numeric_modifier(buff, "Maximum HP") + 0.2 * numeric_modifier(buff, "Maximum MP")
+		+ 1.5 * (numeric_modifier(buff, "MP Regen Min") + numeric_modifier(buff, "MP Regen Max"))
+		+ 0.25 * numeric_modifier(buff, "Spell Damage") + 1.75 * numeric_modifier(buff, "Spell Damage Percent")
+		+ 5.0 * numeric_modifier(buff, "Monster Level") + 2.0 * numeric_modifier(buff, "Familiar Weight")
+		+ 5.0 * numeric_modifier(buff, "Familiar Experience")
+		+ 1.5 * (numeric_modifier(buff, main) + numeric_modifier(buff, main + " Percent") * my_basestat(main) / 100.0)
+		+ 15.0 * (numeric_modifier(buff, main + " Experience") + numeric_modifier(buff, "Experience") / 2.0)
+		+ 5.0 * numeric_modifier(buff, main + " Experience Percent");
+	if(main != $stat[Moxie])
 	{
-		if(numeric_modifier(buff, st + " Experience") > 0)
-		{
-			if(st == my_primestat())
-			{
-				return -1;
-			}
-			priced = true;
-		}
+		points += numeric_modifier(buff, "Moxie") + numeric_modifier(buff, "Moxie Percent") * my_basestat($stat[Moxie]) / 100.0;
 	}
-	float items = numeric_modifier(buff, "Item Drop");
-	if(items > 0)
-	{
-		saved += items / (100.0 + max(0.0, numeric_modifier("Item Drop")));
-		priced = true;
-	}
-	float combat = numeric_modifier(buff, "Combat Rate");
-	if(combat != 0)
-	{
-		saved += max(combat, -combat) / 100.0;
-		priced = true;
-	}
-	if(!priced)
-	{
-		return -1;
-	}
-	float meat = numeric_modifier(buff, "Meat Drop");
-	if(meat > 0 && my_location() == $location[The Themthar Hills])	// the only zone where Meat drop saves turns
-	{
-		saved += meat / (100.0 + max(0.0, numeric_modifier("Meat Drop")));
-	}
-	return saved * auto_turnValue() * duration;
+	float regen = (numeric_modifier(buff, "HP Regen Min") + numeric_modifier(buff, "HP Regen Max")) / 2.0;
+	float healing = 0.5 * regen * get_property("_auto_meatPerHp").to_float();
+	float duration = numeric_modifier(source, "Effect Duration");
+	float turns = min(duration, saved * duration + auto_needOnce);
+	return max(0.0, turns * auto_turnValue() + (healing + points * auto_scorePointMeat(1.0)) * duration);
 }
 
 boolean buffMaintain(item source, effect buff, int uses, int turns, boolean speculative)
@@ -211,17 +207,14 @@ boolean buffMaintain(item source, effect buff, int uses, int turns, boolean spec
 		}
 		// is it worth its price? (auto_potionWorth)
 		float worth = auto_potionWorth(source, buff);
-		if(worth >= 0)
+		int price = npc_price(source) != 0 ? npc_price(source) : (can_interact() ? auto_mall_price(source) : 0);
+		if(!auto_potionByName && price * numToBuy > worth * uses)
 		{
-			int price = npc_price(source) != 0 ? npc_price(source) : (can_interact() ? auto_mall_price(source) : 0);
-			if(price * numToBuy > worth * uses)
+			if(!speculative)
 			{
-				if(!speculative)
-				{
-					auto_log_info("Not buying " + source + " for " + buff + ": " + price + " Meat each, worth at most " + floor(worth) + ".", "blue");
-				}
-				meatAvailableToBuy = 0;
+				auto_log_info("Not buying " + source + " for " + buff + ": " + price + " Meat each, worth at most " + floor(worth) + ".", "blue");
 			}
+			meatAvailableToBuy = 0;
 		}
 		// attempt to buy from NPC for meat
 		if(npc_price(source) != 0 && meatAvailableToBuy > npc_price(source))
@@ -1392,7 +1385,10 @@ boolean buffMaintain(effect buff, int mp_min, int casts, int turns, boolean spec
 
 boolean buffMaintain(effect buff, int mp_min, int casts, int turns)
 {
-	return buffMaintain(buff, mp_min, casts, turns, false);
+	auto_potionByName = !auto_routineBuffing;
+	boolean ret = buffMaintain(buff, mp_min, casts, turns, false);
+	auto_potionByName = false;
+	return ret;
 }
 
 boolean buffMaintain(effect buff)

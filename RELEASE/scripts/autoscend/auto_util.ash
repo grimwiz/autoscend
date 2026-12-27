@@ -4952,7 +4952,7 @@ boolean auto_MaxMLToCap(int ToML, boolean doAltML)
 			int cap = auto_convertDesiredML(ToML);
 			if((have_effect(eff) > 0 && auto_mlWithoutMcd() <= cap) || auto_paidMLFits(numeric_modifier(eff, "Monster Level").to_int(), cap))
 			{
-				buffMaintain(eff);
+				buffMaintain(eff, 0, 1, 1, false);
 			}
 		}
 	}

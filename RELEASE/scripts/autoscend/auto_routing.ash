@@ -209,7 +209,7 @@ boolean auto_earlyRoutingHandling()
 	
 	// Check we have flyers if war frat and war started, first because takes no turns.
 	if(!in_koe() && internalQuestStatus("questL12War") == 1 && !get_property("auto_hippyInstead").to_boolean() &&
-	  get_property("sidequestArenaCompleted")!="fratboy" && available_amount($item[rock band flyers])==0)
+	  get_property("sidequestArenaCompleted")=="none" && available_amount($item[rock band flyers])==0)
 	{
 		outfit("frat warrior fatigues"); // don't use the equipOutfit func here since this is just temporary, we don't want to adventure like this.
 		visit_url("bigisland.php?place=concert&pwd");
@@ -222,7 +222,7 @@ boolean auto_earlyRoutingHandling()
 	// Check we have flyers if war hippy and war is progressed, first because takes no turns.
 	if(!in_koe() && internalQuestStatus("questL12War") == 1 && get_property("auto_hippyInstead").to_boolean() &&
 	  (get_property("fratboysDefeated").to_int() >= 458) &&
-	  get_property("sidequestArenaCompleted")!="hippy" && available_amount($item[jam band flyers])==0)
+	  get_property("sidequestArenaCompleted")=="none" && available_amount($item[jam band flyers])==0)
 	{
 		outfit("war hippy fatigues"); // don't use the equipOutfit func here since this is just temporary, we don't want to adventure like this.
 		visit_url("bigisland.php?place=concert&pwd");

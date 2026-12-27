@@ -1922,12 +1922,12 @@ boolean acquireMP(int goal, int meat_reserve, boolean useFreeRests)
 	}
 
 	//since we need to restore, lets reduce MP cost of future skills
-	buffMaintain($effect[The Odour of Magick]);
-	buffMaintain($effect[Using Protection]);
+	buffMaintain($effect[The Odour of Magick], 0, 1, 1, false);
+	buffMaintain($effect[Using Protection], 0, 1, 1, false);
 	//also use items/skills which give free mp regen
-	buffMaintain($effect[Tingly Tongue]);
-	buffMaintain($effect[Tingling Insides]);
-	buffMaintain($effect[Wisdom of the Autumn Years]);
+	buffMaintain($effect[Tingly Tongue], 0, 1, 1, false);
+	buffMaintain($effect[Tingling Insides], 0, 1, 1, false);
+	buffMaintain($effect[Wisdom of the Autumn Years], 0, 1, 1, false);
 	if (false && auto_equipAprilShieldBuff() && !(get_property("_aprilShowerSimmer").to_boolean()))
 	{
 		// TODO: This forces the April Shower Thoughts shield into the off-hand AND THEN DOESN'T RESTORE WHAT WAS IN THE OFF-HAND AFTERWARDS.
@@ -2160,7 +2160,7 @@ boolean acquireHP(int goal, int meat_reserve, boolean useFreeRests)
 		return true;
 	}
 
-	buffMaintain($effect[extra-green]);
+	buffMaintain($effect[extra-green], 0, 1, 1, false);
 
 	if(my_class() == $class[Pig Skinner] && have_skill($skill[Second Wind]))
 	{
