@@ -1158,6 +1158,8 @@ boolean auto_post_adventure()
 		remove_property("_auto_inf_counter");
 	}
 	
+	handleWaitingPulls(false);
+
 	auto_log_info("Post Adventure done, beep.", "purple");
 	return true;
 }

@@ -590,6 +590,9 @@ void bedtime_pulls()
 
 	// pulls don't carry over: whatever is left goes on things needed later in the run (autokol turns the rest into Meat)
 	bedtime_pulls_prep();
+
+	//pulls still left are lost at rollover, so they fetch the gear we could not wear yet
+	handleWaitingPulls(true);
 }
 
 // Last call on the day's pulls, after food, drink, rollover gear and the rest: a tenderizing hammer (smithing; the
@@ -603,6 +606,13 @@ void bedtime_pulls_prep()
 	{
 		auto_log_info("Spare pull at bedtime: a tenderizing hammer for smithing.", "blue");
 		pullXWhenHaveY(hammer, 1, 0);
+	}
+	// a sonar for the next wall in the Bat Hole (L4_batCave): Hagnk's gives one a day, so a spare pull each night adds up
+	item sonar = $item[sonar-in-a-biscuit];
+	if(pulls_remaining() > 0 && internalQuestStatus("questL04Bat") < 3 && item_amount(sonar) == 0 && storage_amount(sonar) > 0 && canPull(sonar))
+	{
+		auto_log_info("Spare pull at bedtime: a sonar-in-a-biscuit for the Bat Hole.", "blue");
+		pullXWhenHaveY(sonar, 1, 0);
 	}
 	boolean ncZonesAhead = internalQuestStatus("questL10Garbage") < 7 || internalQuestStatus("questL11Manor") < 3
 		|| get_property("lastTempleUnlock").to_int() != my_ascensions();

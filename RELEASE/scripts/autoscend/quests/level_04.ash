@@ -67,7 +67,17 @@ boolean L4_batCave()
 			{
 				auto_buyUpTo(1, $item[Sonar-In-A-Biscuit]);
 			}
-			if(item_amount($item[Sonar-In-A-Biscuit]) == 0 && storage_amount($item[Sonar-In-A-Biscuit]) > 0)
+			// The first wall leads to the Batrat Burrow, which may be held back for Shen: then the pull would open a zone we
+			// don't go into (2026-12-30, turns 68 and 69, no bat fight the rest of either day). It waits until we do, or for a
+			// pull left over at bedtime (bedtime_pulls_prep). The second wall leads to the Beanbat Chamber, fought for its bean.
+			boolean burrowHeld = shenShouldDelayZone($location[The Batrat and Ratbat Burrow]) && !in_lol() && !in_amw();
+			boolean beanNext = batStatus == 1 && item_amount($item[Enchanted Bean]) == 0 && internalQuestStatus("questL10Garbage") < 2;
+			boolean wallCanWait = batStatus < 2 && burrowHeld && !beanNext;
+			if(batStatus == 0 && wallCanWait && item_amount($item[Sonar-In-A-Biscuit]) == 0 && storage_amount($item[Sonar-In-A-Biscuit]) > 0 && !can_interact() && !in_hardcore())
+			{
+				return false;	// nor fight in the Guano Junction for one
+			}
+			if(item_amount($item[Sonar-In-A-Biscuit]) == 0 && storage_amount($item[Sonar-In-A-Biscuit]) > 0 && !wallCanWait)
 			{
 				// a sonar from Hagnk's knocks down a wall instead of fighting bats for one. The bat zones aren't
 				// rich in meat; the Boss Bat's Lair (bodyguard bats) is, and that's still fought.

@@ -1599,6 +1599,8 @@ boolean acquireTotem();
 boolean auto_hermit(int amt, item it);
 boolean acquireHermitItem(item it);
 boolean pull_meat(int target);
+void pullWhenWearable(item it);
+void handleWaitingPulls(boolean bedtime);
 int handlePulls(int day);
 int auto_combatMpNeeded();
 float auto_fightsLeft();

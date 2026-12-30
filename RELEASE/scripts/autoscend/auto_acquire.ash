@@ -964,6 +964,45 @@ void auto_day2Prep()
 	cocktailKitHandle();
 }
 
+void pullWhenWearable(item it)
+{
+	//a starting pull of gear. if we do not meet its stat requirement yet then its pull is moved to when we do (handleWaitingPulls)
+	if(can_interact() || auto_can_equip(it))
+	{
+		pullXWhenHaveY(it, 1, 0);
+		return;
+	}
+	auto_log_info("We can't wear " + it + " yet, so its pull waits until we can.", "blue");
+	string waiting = get_property("auto_waitingPulls");
+	set_property("auto_waitingPulls", waiting + (waiting == "" ? "" : ",") + it.to_int());
+}
+
+void handleWaitingPulls(boolean bedtime)
+{
+	//gear left by pullWhenWearable: pulled once we can wear it. or at bedtime, since pulls left over then would be lost.
+	string waiting = get_property("auto_waitingPulls");
+	if(waiting == "")
+	{
+		return;
+	}
+	string stillWaiting = "";
+	foreach i, id in split_string(waiting, ",")
+	{
+		item it = id.to_int().to_item();
+		if(can_interact() || possessEquipment(it))
+		{
+			continue;	//pulls are no longer needed, or we got one some other way
+		}
+		if(pulls_remaining() > 0 && (bedtime || auto_can_equip(it)))
+		{
+			pullXWhenHaveY(it, 1, 0);
+			continue;
+		}
+		stillWaiting += (stillWaiting == "" ? "" : ",") + id;
+	}
+	set_property("auto_waitingPulls", stillWaiting);
+}
+
 int handlePulls(int day)
 {
 	if(item_amount($item[Astral Six-Pack]) > 0)
@@ -1050,7 +1089,7 @@ int handlePulls(int day)
 		{
 			if((storage_amount($item[mafia thumb ring]) > 0) && auto_is_valid($item[mafia thumb ring]))
 			{
-				pullXWhenHaveY($item[mafia thumb ring], 1, 0);
+				pullWhenWearable($item[mafia thumb ring]);
 			}
 			if((storage_amount($item[can of rain-doh]) > 0) && auto_is_valid($item[Can Of Rain-Doh]) && (pullXWhenHaveY($item[can of Rain-doh], 1, 0)))
 			{
@@ -1138,13 +1177,13 @@ int handlePulls(int day)
 			}
 			else if((closet_amount($item[Fake Washboard]) == 0) && auto_is_valid($item[Fake Washboard]))
 			{
-				pullXWhenHaveY($item[Fake Washboard], 1, 0);
+				pullWhenWearable($item[Fake Washboard]);
 			}
-			if((item_amount($item[Fake Washboard]) == 0) && (closet_amount($item[Fake Washboard]) == 0))
+			if((item_amount($item[Fake Washboard]) == 0) && (closet_amount($item[Fake Washboard]) == 0) && !contains_text(get_property("auto_waitingPulls"), $item[Fake Washboard].to_int().to_string()))
 			{
 				if (!auto_turbo())
 				{
-					pullXWhenHaveY($item[numberwang], 1, 0);
+					pullWhenWearable($item[numberwang]);
 				}
 			}
 			else
@@ -1157,7 +1196,7 @@ int handlePulls(int day)
 		}
 		else
 		{
-			pullXWhenHaveY($item[Numberwang], 1, 0);
+			pullWhenWearable($item[Numberwang]);
 		}
 		if(((my_class() == $class[Sauceror]) || (my_class() == $class[Pastamancer])) && !in_wotsf() && !in_lol())
 		{	// no need for offhands in WotSF; cannot pull items in LoL
@@ -1167,7 +1206,7 @@ int handlePulls(int day)
 			}
 			if(auto_is_valid($item[Basaltamander Buckler]))
 			{
-				pullXWhenHaveY($item[Basaltamander Buckler], 1, 0);
+				pullWhenWearable($item[Basaltamander Buckler]);
 			}
 		}
 
@@ -1193,7 +1232,7 @@ int handlePulls(int day)
 		}
 		if(in_picky())
 		{
-			pullXWhenHaveY($item[gumshoes], 1, 0);
+			pullWhenWearable($item[gumshoes]);
 		}
 		if(in_pokefam())
 		{
